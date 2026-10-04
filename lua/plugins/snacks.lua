@@ -102,9 +102,16 @@ return {
     {
       '<leader><leader>',
       function()
+        Snacks.picker.buffers { filter = { cwd = true } }
+      end,
+      desc = 'Buffers (this worktree)',
+    },
+    {
+      '<leader>sB',
+      function()
         Snacks.picker.buffers()
       end,
-      desc = 'Buffers',
+      desc = 'Buffers (all)',
     },
 
     -- Fuzzily search in current buffer (Your <leader>/)
@@ -141,6 +148,27 @@ return {
         Snacks.picker.git_log { follow = true, current_file = true }
       end,
       desc = 'Git File History',
+    },
+    {
+      '<leader>gS',
+      function()
+        Snacks.picker.git_status()
+      end,
+      desc = 'Git Status (picker)',
+    },
+    {
+      '<leader>gW',
+      function()
+        require('worktrees').pick()
+      end,
+      desc = 'Worktrees',
+    },
+    {
+      '<leader>gX',
+      function()
+        require('worktrees').prune()
+      end,
+      desc = 'Prune buffers/LSP of closed worktrees',
     },
     {
       '<leader>gl',

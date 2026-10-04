@@ -89,4 +89,9 @@ vim.opt.scrolloff = 10
 vim.opt.confirm = true
 
 vim.opt.exrc = true
+
+vim.opt.autoread = true
+
+vim.o.tabline = "%!v:lua.require'worktrees'.tabline()"
+
 -- vim: ts=2 sts=2 sw=2 et

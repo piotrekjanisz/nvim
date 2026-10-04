@@ -151,24 +151,10 @@ return {
       },
     }
 
-    local ruff_on_attach = function(client, bufnr)
+    local ruff_on_attach = function(client)
       client.server_capabilities.hoverProvider = false
       client.server_capabilities.definitionProvider = false
       client.server_capabilities.semanticTokensProvider = nil
-      vim.api.nvim_create_autocmd('BufWritePre', {
-        pattern = '*.py',
-        callback = function()
-          -- 1. Organize imports using Ruff
-          -- vim.lsp.buf.code_action {
-          --   context = { only = { 'source.organizeImports' } },
-          --   apply = true,
-          -- }
-          -- vim.wait(100)
-
-          -- 2. Format using Ruff
-          vim.lsp.buf.format { async = false }
-        end,
-      })
     end
 
     local capabilities = vim.lsp.protocol.make_client_capabilities()

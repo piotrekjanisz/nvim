@@ -31,4 +31,24 @@ vim.api.nvim_create_autocmd('BufReadPost', {
   end,
 })
 
+-- Agents edit files behind our back; pick their changes up without a manual :e.
+local reload_group = vim.api.nvim_create_augroup('reload-changed-files', { clear = true })
+local function checktime()
+  if vim.fn.getcmdwintype() == '' and not vim.fn.mode():match '[ciR]' then
+    vim.cmd 'checktime'
+  end
+end
+vim.api.nvim_create_autocmd({ 'FocusGained', 'BufEnter', 'CursorHold', 'CursorHoldI', 'TermLeave' }, {
+  group = reload_group,
+  callback = checktime,
+})
+-- Events only fire on interaction; the timer covers reading code while an agent writes it.
+vim.uv.new_timer():start(1000, 1000, vim.schedule_wrap(checktime))
+vim.api.nvim_create_autocmd('FileChangedShellPost', {
+  group = reload_group,
+  callback = function(event)
+    vim.notify('Reloaded ' .. vim.fn.fnamemodify(event.file, ':~:.'))
+  end,
+})
+
 -- vim: ts=2 sts=2 sw=2 et

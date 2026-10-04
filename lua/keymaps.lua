@@ -39,4 +39,10 @@ vim.keymap.set('n', '<leader>cp', function()
   vim.notify('Copied path to clipboard: ' .. path)
 end, { desc = 'Copy relative path to clipboard' })
 
+vim.keymap.set('n', '<leader>cP', function()
+  local location = vim.fn.expand '%:.' .. ':' .. vim.fn.line '.'
+  vim.fn.setreg('+', location)
+  vim.notify('Copied location to clipboard: ' .. location)
+end, { desc = 'Copy relative path:line to clipboard' })
+
 -- vim: ts=2 sts=2 sw=2 et
