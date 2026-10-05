@@ -45,4 +45,41 @@ vim.keymap.set('n', '<leader>cP', function()
   vim.notify('Copied location to clipboard: ' .. location)
 end, { desc = 'Copy relative path:line to clipboard' })
 
+--- Names of the enclosing classes and functions at `row`, outermost first, e.g. `Foo.bar`.
+---@param row integer 0-based
+local function scope_at(row)
+  local parser = vim.treesitter.get_parser(0, nil, { error = false })
+  if not parser then
+    return ''
+  end
+  -- get_node only sees an already parsed tree, and nothing may have parsed this buffer yet.
+  parser:parse()
+  local node = vim.treesitter.get_node { pos = { row, vim.fn.indent(row + 1) } }
+  local names = {}
+  while node do
+    local type = node:type()
+    local name = node:field('name')[1]
+    if name and (type:find 'class' or type:find 'function' or type:find 'method') then
+      table.insert(names, 1, vim.treesitter.get_node_text(name, 0))
+    end
+    node = node:parent()
+  end
+  return table.concat(names, '.')
+end
+
+vim.keymap.set({ 'n', 'x' }, '<leader>cs', function()
+  local first, last = vim.fn.line 'v', vim.fn.line '.'
+  if first > last then
+    first, last = last, first
+  end
+  local lines = first == last and tostring(first) or ('%d-%d'):format(first, last)
+  local reference = vim.fn.expand '%:.' .. ':' .. lines
+  local scope = scope_at(first - 1)
+  if scope ~= '' then
+    reference = reference .. ' ' .. scope
+  end
+  vim.fn.setreg('+', reference)
+  vim.notify('Copied reference to clipboard: ' .. reference)
+end, { desc = 'Copy path:line with enclosing class/function' })
+
 -- vim: ts=2 sts=2 sw=2 et
