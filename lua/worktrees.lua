@@ -112,7 +112,8 @@ function M.pick()
 end
 
 --- Wipes unmodified buffers and stops LSP clients that belong to worktrees with no open tab.
-function M.prune()
+---@param opts? {quiet?: boolean} quiet: notify only when something was pruned
+function M.prune(opts)
   local open = tabs_by_cwd()
   local closed = vim.tbl_filter(function(worktree)
     return not open[worktree.path]
@@ -138,6 +139,9 @@ function M.prune()
       client:stop()
       stopped = stopped + 1
     end
+  end
+  if opts and opts.quiet and wiped + stopped == 0 then
+    return
   end
   vim.notify(('Wiped %d buffers, stopped %d LSP clients'):format(wiped, stopped))
 end

@@ -47,6 +47,23 @@ return {
       vim.defer_fn(__warm, 1000)
     end
 
+    -- pyrightconfig.json is gitignored, so linked worktrees start without one. A symlink to the
+    -- main checkout's config works: basedpyright resolves its relative paths next to the link.
+    local function link_main_checkout_pyrightconfig(root_dir)
+      local toplevel = vim.fs.root(root_dir, '.git')
+      if not toplevel or vim.uv.fs_lstat(toplevel .. '/pyrightconfig.json') then
+        return
+      end
+      local out = vim.system({ 'git', 'rev-parse', '--path-format=absolute', '--git-common-dir' }, { cwd = toplevel, text = true }):wait()
+      if out.code ~= 0 then
+        return
+      end
+      local main_config = vim.fs.dirname(vim.trim(out.stdout)) .. '/pyrightconfig.json'
+      if vim.uv.fs_stat(main_config) then
+        vim.uv.fs_symlink(main_config, toplevel .. '/pyrightconfig.json')
+      end
+    end
+
     vim.api.nvim_create_autocmd('LspAttach', {
       group = vim.api.nvim_create_augroup('kickstart-lsp-attach', { clear = true }),
       callback = function(event)
@@ -162,9 +179,17 @@ return {
 
     local servers = {
       basedpyright = {
+        before_init = function(_, config)
+          link_main_checkout_pyrightconfig(config.root_dir)
+        end,
         on_attach = function(client, bufnr)
           client.server_capabilities.semanticTokensProvider = nil
         end,
+        -- nvim does not offer file watching on Linux, so basedpyright never heard about files
+        -- agents or git changed on disk. This makes nvim watch them with inotifywait.
+        capabilities = {
+          workspace = { didChangeWatchedFiles = { dynamicRegistration = true } },
+        },
         settings = {
           basedpyright = {
             analysis = {

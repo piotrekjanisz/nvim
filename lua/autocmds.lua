@@ -51,4 +51,12 @@ vim.api.nvim_create_autocmd('FileChangedShellPost', {
   end,
 })
 
+-- Closing a worktree tab frees its buffers and basedpyright instance.
+vim.api.nvim_create_autocmd('TabClosed', {
+  group = vim.api.nvim_create_augroup('prune-closed-worktrees', { clear = true }),
+  callback = vim.schedule_wrap(function()
+    require('worktrees').prune { quiet = true }
+  end),
+})
+
 -- vim: ts=2 sts=2 sw=2 et
