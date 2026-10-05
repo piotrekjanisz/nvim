@@ -164,6 +164,13 @@ return {
       desc = 'Worktrees',
     },
     {
+      '<leader>st',
+      function()
+        require('worktrees').pick_tab()
+      end,
+      desc = 'Tabs',
+    },
+    {
       '<leader>gX',
       function()
         require('worktrees').prune()

@@ -111,6 +111,65 @@ function M.pick()
   }
 end
 
+---@param origin_win integer the window the picker opened from; the current tab's active window is the picker itself
+local function tab_items(origin_win)
+  local current = vim.api.nvim_get_current_tabpage()
+  return vim.tbl_map(function(tab)
+    local tabnr = vim.api.nvim_tabpage_get_number(tab)
+    local cwd = vim.fn.getcwd(-1, tabnr)
+    local buf = vim.api.nvim_win_get_buf(tab == current and origin_win or vim.api.nvim_tabpage_get_win(tab))
+    local path = vim.api.nvim_buf_get_name(buf)
+    local shown = path == '' and '[No Name]' or vim.fs.relpath(cwd, path) or vim.fn.fnamemodify(path, ':~')
+    local name = vim.fs.basename(cwd)
+    return { text = name .. ' ' .. shown, tab = tab, tabnr = tabnr, name = name, shown = shown, buf = buf, current = tab == current }
+  end, vim.api.nvim_list_tabpages())
+end
+
+--- Picks an open tab, showing its worktree and the file in its active window; <C-x> closes it.
+function M.pick_tab()
+  local origin_win = vim.api.nvim_get_current_win()
+  Snacks.picker.pick {
+    title = 'Tabs',
+    finder = function()
+      return tab_items(origin_win)
+    end,
+    preview = 'file',
+    format = function(item)
+      return {
+        { item.current and '● ' or '  ', 'Special' },
+        { ('%-3d'):format(item.tabnr), 'Number' },
+        { ('%-42s'):format(item.name), 'Title' },
+        { item.shown, 'Comment' },
+      }
+    end,
+    confirm = function(picker, item)
+      picker:close()
+      if item then
+        vim.api.nvim_set_current_tabpage(item.tab)
+      end
+    end,
+    actions = {
+      close_tab = function(picker, item)
+        if not item then
+          return
+        end
+        if #vim.api.nvim_list_tabpages() == 1 then
+          return vim.notify('Cannot close the last tab', vim.log.levels.WARN)
+        end
+        -- The picker's windows live in the current tab, so closing that tab takes them with it.
+        if item.current then
+          picker:close()
+        end
+        vim.cmd.tabclose(item.tabnr)
+        if not item.current then
+          picker:find()
+        end
+      end,
+    },
+    win = { input = { keys = { ['<C-x>'] = { 'close_tab', mode = { 'n', 'i' }, desc = 'Close tab' } } } },
+  }
+end
+
 --- Wipes unmodified buffers and stops LSP clients that belong to worktrees with no open tab.
 ---@param opts? {quiet?: boolean} quiet: notify only when something was pruned
 function M.prune(opts)
