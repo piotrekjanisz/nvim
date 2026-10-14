@@ -16,6 +16,26 @@ return {
     -- the server has finished its initial workspace enumeration.
     local warmed_clients = {}
 
+    -- The first go-to-implementation is slow (~20s in ros_nodes) because basedpyright then
+    -- analyses most of the workspace; later ones take about a second, whatever the symbol.
+    -- It only looks at files that mention the queried name, so a class named `self` makes it
+    -- visit nearly every file. Measured: the first real gI drops from ~20s to ~6s.
+    local function warm_implementations(client)
+      if client:is_stopped() then
+        return
+      end
+      local uri = vim.uri_from_fname(client.root_dir .. '/__lsp_implementation_warmup__.py')
+      client:notify('textDocument/didOpen', {
+        textDocument = { uri = uri, languageId = 'python', version = 1, text = 'class self: ...\n' },
+      })
+      client:request('textDocument/implementation', {
+        textDocument = { uri = uri },
+        position = { line = 0, character = 6 },
+      }, function()
+        client:notify('textDocument/didClose', { textDocument = { uri = uri } })
+      end)
+    end
+
     local function warm_auto_import_index(client)
       if warmed_clients[client.id] then
         return
@@ -24,7 +44,7 @@ return {
       local uri = vim.uri_from_fname(client.root_dir .. '/__lsp_autoimport_warmup__.py')
       local attempts = 0
       local function __warm()
-        if client:is_stopped() or attempts >= 8 then
+        if client:is_stopped() then
           return
         end
         attempts = attempts + 1
@@ -39,8 +59,11 @@ return {
           client:notify('textDocument/didClose', { textDocument = { uri = uri } })
           -- A fast reply means the index was not built yet (server still enumerating);
           -- a slow one means we just paid for the build. Only retry in the former case.
-          if (vim.uv.hrtime() - started) / 1e9 < 1.5 then
+          -- The implementation warm-up waits for this one so the two don't compete.
+          if (vim.uv.hrtime() - started) / 1e9 < 1.5 and attempts < 8 then
             vim.defer_fn(__warm, 4000)
+          else
+            warm_implementations(client)
           end
         end)
       end
