@@ -72,8 +72,8 @@ return {
 
     -- pyrightconfig.json is gitignored, so linked worktrees start without one. A symlink to the
     -- main checkout's config works: basedpyright resolves its relative paths next to the link.
-    local function link_main_checkout_pyrightconfig(root_dir)
-      local toplevel = vim.fs.root(root_dir, '.git')
+    local function link_main_checkout_pyrightconfig(bufnr)
+      local toplevel = vim.fs.root(bufnr, '.git')
       if not toplevel or vim.uv.fs_lstat(toplevel .. '/pyrightconfig.json') then
         return
       end
@@ -202,8 +202,11 @@ return {
 
     local servers = {
       basedpyright = {
-        before_init = function(_, config)
-          link_main_checkout_pyrightconfig(config.root_dir)
+        -- Link before resolving the root: otherwise the first file opened in a worktree roots a
+        -- client at its nearest pyproject.toml, the next one at the link, and gd lists both.
+        root_dir = function(bufnr, on_dir)
+          link_main_checkout_pyrightconfig(bufnr)
+          on_dir(vim.fs.root(bufnr, vim.lsp.config.basedpyright.root_markers))
         end,
         on_attach = function(client, bufnr)
           client.server_capabilities.semanticTokensProvider = nil
