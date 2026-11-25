@@ -19,4 +19,17 @@ return {
       end,
     },
   },
+  config = function(_, opts)
+    require('diffview').setup(opts)
+
+    -- jb links these groups to its gray, and diffview only merges colors into
+    -- an existing link, so the gray wins unless we replace the groups after it.
+    local function diffview_highlights()
+      vim.api.nvim_set_hl(0, 'DiffviewDiffAddAsDelete', { link = 'DiffDelete' })
+      vim.api.nvim_set_hl(0, 'DiffviewDiffDeleteDim', { fg = '#4A4F57' })
+      vim.api.nvim_set_hl(0, 'DiffviewDiffDelete', { link = 'DiffviewDiffDeleteDim' })
+    end
+    diffview_highlights()
+    vim.api.nvim_create_autocmd('ColorScheme', { callback = diffview_highlights })
+  end,
 }

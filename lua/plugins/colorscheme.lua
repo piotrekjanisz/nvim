@@ -174,9 +174,7 @@ return {
       hl(0, 'DiffAdd', { bg = '#294436' })
       hl(0, 'DiffChange', { bg = '#2B3A4A' })
       hl(0, 'DiffText', { bg = '#40638A', bold = true })
-      hl(0, 'DiffDelete', { bg = '#4A2D31', fg = '#6B3F45' })
-      hl(0, 'DiffviewDiffAddAsDelete', { bg = '#4A2D31' })
-      hl(0, 'DiffviewDiffDeleteDim', { fg = '#4A4F57' })
+      hl(0, 'DiffDelete', { bg = '#4A2D31' })
     end
     diff_highlights()
     vim.api.nvim_create_autocmd('ColorScheme', { pattern = 'jb', callback = diff_highlights })
