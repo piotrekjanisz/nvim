@@ -94,4 +94,9 @@ vim.opt.autoread = true
 
 vim.o.tabline = "%!v:lua.require'worktrees'.tabline()"
 
+vim.opt.diffopt:append 'algorithm:histogram'
+vim.opt.diffopt:remove 'inline:char'
+vim.opt.diffopt:append 'inline:word'
+vim.opt.fillchars:append { diff = '╱' }
+
 -- vim: ts=2 sts=2 sw=2 et

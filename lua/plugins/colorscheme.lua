@@ -167,6 +167,20 @@ return {
     }
     vim.cmd.colorscheme 'jb'
 
+    -- jb gives DiffText the same bg as DiffChange and draws deletions gray,
+    -- so the changed part of a line is invisible in diffs.
+    local function diff_highlights()
+      local hl = vim.api.nvim_set_hl
+      hl(0, 'DiffAdd', { bg = '#294436' })
+      hl(0, 'DiffChange', { bg = '#2B3A4A' })
+      hl(0, 'DiffText', { bg = '#40638A', bold = true })
+      hl(0, 'DiffDelete', { bg = '#4A2D31', fg = '#6B3F45' })
+      hl(0, 'DiffviewDiffAddAsDelete', { bg = '#4A2D31' })
+      hl(0, 'DiffviewDiffDeleteDim', { fg = '#4A4F57' })
+    end
+    diff_highlights()
+    vim.api.nvim_create_autocmd('ColorScheme', { pattern = 'jb', callback = diff_highlights })
+
     -- Disable all semantic tokens for Python — basedpyright's tokens
     -- override jb.nvim's treesitter highlights and make things worse.
     -- jb.nvim already defines good Python-specific treesitter groups.
