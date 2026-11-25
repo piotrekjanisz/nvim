@@ -22,9 +22,11 @@ return {
   config = function(_, opts)
     require('diffview').setup(opts)
 
-    -- jb links these groups to its gray, and diffview only merges colors into
-    -- an existing link, so the gray wins unless we replace the groups after it.
+    -- jb's diffview groups lose to its gray links and color the current file like
+    -- every other one, so we replace them after diffview has set its own.
     local function diffview_highlights()
+      vim.api.nvim_set_hl(0, 'DiffviewFilePanelSelected', { bg = '#214283', fg = '#DFE1E5', bold = true })
+      vim.api.nvim_set_hl(0, 'DiffviewCursorLine', { bg = '#26282E' })
       vim.api.nvim_set_hl(0, 'DiffviewDiffAddAsDelete', { link = 'DiffDelete' })
       vim.api.nvim_set_hl(0, 'DiffviewDiffDeleteDim', { fg = '#4A4F57' })
       vim.api.nvim_set_hl(0, 'DiffviewDiffDelete', { link = 'DiffviewDiffDeleteDim' })
