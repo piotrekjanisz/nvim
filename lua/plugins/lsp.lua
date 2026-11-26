@@ -291,6 +291,10 @@ return {
             config.settings.ty.configuration = monomagic_ty_configuration(config.root_dir)
           end
         end,
+        -- Keep treesitter's colours; ty's semantic tokens would repaint decorators and names.
+        on_attach = function(client)
+          client.server_capabilities.semanticTokensProvider = nil
+        end,
         capabilities = {
           workspace = { didChangeWatchedFiles = { dynamicRegistration = true } },
         },
