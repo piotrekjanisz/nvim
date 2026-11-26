@@ -87,6 +87,57 @@ return {
       end
     end
 
+    -- ty reads no pyrightconfig.json, so monomagic's environment lives here, built from each
+    -- checkout's own toplevel so that every worktree resolves its own nomagiclib.
+    local monomagic_ros_nodes = 'gripper-ros/nomagic_source/ros_nodes'
+    local monomagic_extra_paths = {
+      monomagic_ros_nodes,
+      'gripper-ros/nomagic_ur_driver/ros_nodes',
+      'gripper-ros/rosrunner',
+      'gripper-ros/nomagic_msgs/src',
+      'nomagiclib/algorithms/src',
+      'nomagiclib/api/src',
+      'nomagiclib/asos/src',
+      'nomagiclib/common/src',
+      'nomagiclib/data-formats/src',
+      'nomagiclib/gcs/src',
+      'nomagiclib/grip-ai-common/src',
+      'nomagiclib/gripper-ros-common/src',
+      'nomagiclib/hilda/src',
+      'nomagiclib/logging/src',
+      'nomagiclib/ml-clients/src',
+      'nomagiclib/nomagic-events-client/src',
+      'nomagiclib/notify-operator/src',
+      'nomagiclib/place-ai-common/src',
+      'nomagiclib/rosutils/src',
+      'nomagiclib/state/src',
+      'nomagiclib/station-orchestrator/src',
+      'nomagiclib/watchmen-client/src',
+      'nomagiclib/windows-agent-client/src',
+    }
+
+    local function is_monomagic(dir)
+      return dir and vim.uv.fs_stat(dir .. '/' .. monomagic_ros_nodes) ~= nil
+    end
+
+    local function monomagic_ty_configuration(toplevel)
+      return {
+        environment = {
+          python = vim.env.HOME .. '/.virtualenvs/ros_nodes',
+          ['python-version'] = '3.10',
+          ['python-platform'] = 'linux',
+          ['extra-paths'] = vim.tbl_map(function(path)
+            return toplevel .. '/' .. path
+          end, monomagic_extra_paths),
+        },
+        src = {
+          include = { toplevel .. '/' .. monomagic_ros_nodes },
+          exclude = { '**/build', '**/devel', '**/third_party' },
+        },
+        rules = { ['possibly-unresolved-reference'] = 'error' },
+      }
+    end
+
     vim.api.nvim_create_autocmd('LspAttach', {
       group = vim.api.nvim_create_augroup('kickstart-lsp-attach', { clear = true }),
       callback = function(event)
@@ -228,6 +279,26 @@ return {
         },
       },
 
+      ty = {
+        -- In monomagic, root at the toplevel: the default markers would root a nomagiclib file
+        -- opened by gd at its package's pyproject.toml, a second client without the paths.
+        root_dir = function(bufnr, on_dir)
+          local toplevel = vim.fs.root(bufnr, '.git')
+          on_dir(is_monomagic(toplevel) and toplevel or vim.fs.root(bufnr, vim.lsp.config.ty.root_markers))
+        end,
+        before_init = function(_, config)
+          if is_monomagic(config.root_dir) then
+            config.settings.ty.configuration = monomagic_ty_configuration(config.root_dir)
+          end
+        end,
+        capabilities = {
+          workspace = { didChangeWatchedFiles = { dynamicRegistration = true } },
+        },
+        settings = {
+          ty = { diagnosticMode = 'openFilesOnly' },
+        },
+      },
+
       ruff = {
         on_attach = ruff_on_attach,
         init_options = {
@@ -293,7 +364,8 @@ return {
       vim.lsp.config(name, opts)
     end
 
-    require('mason-lspconfig').setup {}
+    -- Trying ty instead of basedpyright; drop the exclude to switch back.
+    require('mason-lspconfig').setup { automatic_enable = { exclude = { 'basedpyright' } } }
   end,
 }
 
