@@ -199,6 +199,14 @@ return {
       desc = 'Smart Search (Files/Buffers/Recent)',
     },
     {
+      '<C-_>',
+      function()
+        Snacks.terminal.toggle()
+      end,
+      desc = 'Toggle Terminal',
+      mode = { 'n', 't' },
+    },
+    {
       '<leader>fT',
       function()
         Snacks.terminal.toggle()

@@ -10,18 +10,7 @@ return {
     },
   },
   keys = {
-    {
-      '<C-_>',
-      function()
-        if require('claudecode.terminal').get_active_terminal_bufnr() then
-          vim.cmd 'ClaudeCode'
-        else
-          Snacks.terminal.toggle()
-        end
-      end,
-      desc = 'Toggle Claude, or a shell when Claude is not running',
-      mode = { 'n', 't' },
-    },
+    { '<leader>ac', '<cmd>ClaudeCode<cr>', desc = 'Claude: Toggle' },
     { '<leader>as', '<cmd>ClaudeCodeSend<cr>', mode = 'v', desc = 'Claude: Send selection' },
     { '<leader>ab', '<cmd>ClaudeCodeAdd %<cr>', desc = 'Claude: Add buffer' },
   },
